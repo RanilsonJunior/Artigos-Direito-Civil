@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards - Pessoa Natural</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #2196F3);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .flashcard-container {
+            perspective: 1000px;
+            margin-bottom: 30px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .flashcard-front {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            color: #333;
+        }
+
+        .flashcard-back {
+            background: linear-gradient(145deg, #2c3e50, #3498db);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .article-number {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding: 8px 16px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 20px;
+        }
+
+        .flashcard-back .article-number {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .question {
+            font-size: 1.4em;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-bottom: 20px;
+        }
+
+        .answer {
+            font-size: 1.1em;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .click-hint {
+            position: absolute;
+            bottom: 20px;
+            font-size: 0.9em;
+            opacity: 0.7;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .stats {
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            color: #333;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.7;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2em; }
+            .flashcard { height: 350px; }
+            .flashcard-face { padding: 20px; }
+            .question { font-size: 1.2em; }
+            .answer { font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚖️ Direito Civil</h1>
+            <p>Pessoa Natural - Código Civil Brasileiro</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+
+        <div class="flashcard-container">
+            <div class="flashcard" id="currentCard">
+                <div class="flashcard-face flashcard-front">
+                    <div class="article-number" id="articleNumber">Artigo 1°</div>
+                    <div class="question" id="questionText">O que estabelece sobre a capacidade de toda pessoa?</div>
+                    <div class="click-hint">👆 Clique para ver a resposta</div>
+                </div>
+                <div class="flashcard-face flashcard-back">
+                    <div class="article-number" id="articleNumberBack">Artigo 1°</div>
+                    <div class="answer" id="answerText">
+                        <strong>"Toda pessoa é capaz de direitos e deveres na ordem civil."</strong><br><br>
+                        Este artigo estabelece o princípio fundamental da personalidade jurídica, afirmando que todo ser humano possui capacidade de direito desde o nascimento.
+                    </div>
+                    <div class="click-hint">👆 Clique para ver a pergunta</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-secondary" id="prevBtn">⬅️ Anterior</button>
+            <button class="btn btn-primary" id="nextBtn">Próximo ➡️</button>
+            <button class="btn btn-secondary" id="shuffleBtn">🔀 Embaralhar</button>
+        </div>
+
+        <div class="stats">
+            <h3>📊 Progresso dos Estudos</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number" id="currentNumber">1</div>
+                    <div class="stat-label">Card Atual</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalCards">15</div>
+                    <div class="stat-label">Total de Cards</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="completedCards">0</div>
+                    <div class="stat-label">Visualizados</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            {
+                article: "Artigo 1°",
+                question: "O que estabelece sobre a capacidade de toda pessoa?",
+                answer: '<strong>"Toda pessoa é capaz de direitos e deveres na ordem civil."</strong><br><br>Este artigo estabelece o princípio fundamental da personalidade jurídica, afirmando que todo ser humano possui capacidade de direito desde o nascimento.'
+            },
+            {
+                article: "Artigo 2°",
+                question: "Quando começa a personalidade civil da pessoa?",
+                answer: '<strong>"A personalidade civil da pessoa começa do nascimento com vida; mas a lei põe a salvo, desde a concepção, os direitos do nascituro."</strong><br><br>Marco inicial: nascimento com vida. Proteção especial: direitos do nascituro desde a concepção.'
+            },
+            {
+                article: "Artigo 3°",
+                question: "Quem são os absolutamente incapazes?",
+                answer: '<strong>I - os menores de dezesseis anos;</strong><br><strong>II - os que, por enfermidade ou deficiência mental, não tiverem o necessário discernimento;</strong><br><strong>III - os que, mesmo por causa transitória, não puderem exprimir sua vontade.</strong><br><br>Necessitam de representante legal.'
+            },
+            {
+                article: "Artigo 4°",
+                question: "Quem são os relativamente incapazes?",
+                answer: '<strong>I - os maiores de dezesseis e menores de dezoito anos;</strong><br><strong>II - os ébrios habituais, os viciados em tóxicos, e os que, por deficiência mental, tenham o discernimento reduzido;</strong><br><strong>III - os excepcionais, sem desenvolvimento mental completo;</strong><br><strong>IV - os pródigos.</strong><br><br>Podem praticar atos com assistência.'
+            },
+            {
+                article: "Artigo 5°",
+                question: "Quando cessa a menoridade?",
+                answer: '<strong>"A menoridade cessa aos dezoito anos completos, quando a pessoa fica habilitada à prática de todos os atos da vida civil."</strong><br><br>Marco da maioridade civil: 18 anos completos. Aquisição plena da capacidade de exercício.'
+            },
+            {
+                article: "Artigo 6°",
+                question: "O que é a existência natural da pessoa?",
+                answer: '<strong>"A existência da pessoa natural termina com a morte; presume-se esta, quanto aos ausentes, nos casos em que a lei autoriza a abertura de sucessão definitiva."</strong><br><br>Fim da personalidade: morte. Ausência: presunção de morte em casos específicos.'
+            },
+            {
+                article: "Artigo 7°",
+                question: "Como se regula o problema da comoriência?",
+                answer: '<strong>"Pode ser declarada a morte presumida, sem decretação de ausência: I - se for extremamente provável a morte de quem estava em perigo de vida; II - se alguém, desaparecido em campanha ou feito prisioneiro, não for encontrado até dois anos após o término da guerra."</strong><br><br>Morte presumida em situações específicas.'
+            },
+            {
+                article: "Artigo 8°",
+                question: "Como funciona a comoriência (morte simultânea)?",
+                answer: '<strong>"Se dois ou mais indivíduos falecerem na mesma ocasião, não se podendo averiguar se algum dos comorientes precedeu aos outros, presumir-se-ão simultaneamente mortos."</strong><br><br>Presunção legal: morte simultânea quando impossível determinar precedência.'
+            },
+            {
+                article: "Artigo 9°",
+                question: "Quais direitos da personalidade são tutelados?",
+                answer: '<strong>"Serão objeto de proteção especial os direitos da personalidade, como o direito à vida, à integridade física, à honra, à imagem, ao nome, à intimidade."</strong><br><br>Proteção especial aos direitos fundamentais da pessoa humana.'
+            },
+            {
+                article: "Artigo 11",
+                question: "Os direitos da personalidade são transmissíveis?",
+                answer: '<strong>"Com exceção dos casos previstos em lei, os direitos da personalidade são intransmissíveis e irrenunciáveis, não podendo o seu exercício sofrer limitação voluntária."</strong><br><br>Características: intransmissíveis, irrenunciáveis, com limitações ao exercício.'
+            },
+            {
+                article: "Artigo 12",
+                question: "Como se protege o direito ao nome e à imagem?",
+                answer: '<strong>"Pode-se exigir que cesse a ameaça, ou a lesão, a direito da personalidade, e reclamar perdas e danos, sem prejuízo de outras sanções previstas em lei."</strong><br><br>Proteção: cessação da ameaça/lesão + indenização + outras sanções legais.'
+            },
+            {
+                article: "Artigo 13",
+                question: "É possível dispor do próprio corpo?",
+                answer: '<strong>"Salvo por exigência médica, é defeso o ato de disposição do próprio corpo, quando importar diminuição permanente da integridade física, ou contrariar os bons costumes."</strong><br><br>Regra: proteção da integridade física. Exceção: exigência médica.'
+            },
+            {
+                article: "Artigo 15",
+                question: "Como funciona o consentimento para tratamento médico?",
+                answer: '<strong>"Ninguém pode ser constrangido a submeter-se, com risco de vida, a tratamento médico ou a intervenção cirúrgica."</strong><br><br>Princípio da autonomia da vontade em questões médicas com risco de vida.'
+            },
+            {
+                article: "Artigo 16",
+                question: "O que protege o direito ao nome?",
+                answer: '<strong>"Toda pessoa tem direito ao nome, nele compreendidos o prenome e o sobrenome."</strong><br><br>Direito fundamental: nome completo (prenome + sobrenome) como identificação da pessoa.'
+            },
+            {
+                article: "Artigo 20",
+                question: "Como se protege a imagem, nome e palavra da pessoa?",
+                answer: '<strong>"Salvo se autorizadas, ou se necessárias à administração da justiça ou à manutenção da ordem pública, a divulgação de escritos, a transmissão da palavra, ou a publicação, a exposição ou a utilização da imagem de uma pessoa poderão ser proibidas, a seu requerimento e sem prejuízo da indenização que couber, se lhe atingirem a honra, a boa fama ou a respeitabilidade, ou se se destinarem a fins comerciais."</strong><br><br>Proteção da imagem e privacidade com exceções de interesse público.'
+            }
+        ];
+
+        let currentCardIndex = 0;
+        let viewedCards = new Set();
+        let isFlipped = false;
+
+        const cardElement = document.getElementById('currentCard');
+        const articleNumber = document.getElementById('articleNumber');
+        const articleNumberBack = document.getElementById('articleNumberBack');
+        const questionText = document.getElementById('questionText');
+        const answerText = document.getElementById('answerText');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        const progressBar = document.getElementById('progressBar');
+        const currentNumber = document.getElementById('currentNumber');
+        const totalCards = document.getElementById('totalCards');
+        const completedCards = document.getElementById('completedCards');
+
+        function updateCard() {
+            const card = flashcards[currentCardIndex];
+            articleNumber.textContent = card.article;
+            articleNumberBack.textContent = card.article;
+            questionText.textContent = card.question;
+            answerText.innerHTML = card.answer;
+            
+            // Reset flip
+            cardElement.classList.remove('flipped');
+            isFlipped = false;
+            
+            // Update progress
+            viewedCards.add(currentCardIndex);
+            updateStats();
+        }
+
+        function updateStats() {
+            currentNumber.textContent = currentCardIndex + 1;
+            totalCards.textContent = flashcards.length;
+            completedCards.textContent = viewedCards.size;
+            
+            const progress = (viewedCards.size / flashcards.length) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        function flipCard() {
+            cardElement.classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        function nextCard() {
+            currentCardIndex = (currentCardIndex + 1) % flashcards.length;
+            updateCard();
+        }
+
+        function prevCard() {
+            currentCardIndex = (currentCardIndex - 1 + flashcards.length) % flashcards.length;
+            updateCard();
+        }
+
+        function shuffleCards() {
+            for (let i = flashcards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [flashcards[i], flashcards[j]] = [flashcards[j], flashcards[i]];
+            }
+            currentCardIndex = 0;
+            viewedCards.clear();
+            updateCard();
+        }
+
+        // Event listeners
+        cardElement.addEventListener('click', flipCard);
+        nextBtn.addEventListener('click', nextCard);
+        prevBtn.addEventListener('click', prevCard);
+        shuffleBtn.addEventListener('click', shuffleCards);
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowRight':
+                case ' ':
+                    if (e.key === ' ') e.preventDefault();
+                    if (isFlipped) {
+                        nextCard();
+                    } else {
+                        flipCard();
+                    }
+                    break;
+                case 'ArrowLeft':
+                    prevCard();
+                    break;
+                case 'ArrowUp':
+                case 'ArrowDown':
+                    e.preventDefault();
+                    flipCard();
+                    break;
+                case 's':
+                case 'S':
+                    shuffleCards();
+                    break;
+            }
+        });
+
+        // Initialize
+        updateCard();
+    </script>
+</body>
+</html>
